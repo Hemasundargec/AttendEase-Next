@@ -284,3 +284,23 @@ td.m-H { background: #ece8f5 !important; }
   .admin-shell { grid-template-columns: minmax(0, 1fr); }
   .admin-nav { flex-direction: row; overflow-x: auto; position: static; white-space: nowrap; }
 }
+
+/* Monthly attendance register */
+.reg-controls { gap: 10px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
+.reg-head { align-items: center; gap: 10px; margin: 14px 0 8px; flex-wrap: wrap; }
+.reg-title { font-size: 1.4rem; margin: 0; flex: 1 1 auto; text-align: center; min-width: 9rem; }
+.reg-download { margin-left: auto; }
+.reg-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; padding: 14px 16px; margin: 6px 0 12px; }
+.reg-summary > div { display: flex; flex-direction: column; }
+.reg-summary strong { font-family: 'Space Grotesk Variable', system-ui, sans-serif; font-size: 1.7rem; line-height: 1.15; color: var(--mocha-deep); }
+.reg-table { min-width: 640px; }
+.reg-table th.reg-date, .reg-table td.reg-day { white-space: nowrap; }
+.reg-table tbody th.reg-date { text-align: left; }
+.reg-table td.reg-day { text-align: left; }
+.reg-table td.m-P { background: #e3f1e6; } .reg-table td.m-A { background: #f8e1e4; } .reg-table td.m-Pt { background: #fff0d6; }
+.reg-table tr.reg-off td, .reg-table tr.reg-off th { background: #ececec !important; color: #4a4a4a; }
+.reg-table tr.reg-future td, .reg-table tr.reg-future th { color: #8a8a8a; }
+.reg-table tr.reg-today th, .reg-table tr.reg-today td.reg-day { box-shadow: inset 3px 0 0 var(--mocha); }
+.reg-none { color: #8a8a8a; }
+.reg-sub-h { font-size: 1.15rem; margin: 18px 0 8px; }
+@media (max-width: 640px) { .reg-download { margin-left: 0; width: 100%; } .reg-table tbody th.reg-date { left: 0; } }

@@ -12,8 +12,9 @@ import { validateTodo } from '../validators/todo.js'
 import { validateMySubject, autoCode, validateTimetable } from '../validators/mySubject.js'
 import { DuplicateSubjectError } from '../repos/errors.js'
 import { buildSheet } from '../lib/sheet.js'
+import { buildMonth } from '../lib/month.js'
 import { dayStatus, isSundayDate } from '../lib/dayStatus.js'
-import { buildWorkbook } from '../lib/sheetXlsx.js'
+import { buildWorkbook, buildMonthWorkbook } from '../lib/sheetXlsx.js'
 
 // Every route here is student-only. The student is ALWAYS the logged-in user (req.user);
 // no route accepts a user id from the browser, so one student cannot reach another's records.
@@ -218,6 +219,36 @@ export function studentRoutes({ users, subjects, attendance, todos, timetable, m
     const safeRoll = String(req.user.rollNumber).replace(/[^A-Za-z0-9_-]/g, '')
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
     res.setHeader('Content-Disposition', `attachment; filename="AttendEase-attendance-${year}-${safeRoll}.xlsx"`)
+    res.setHeader('Cache-Control', 'no-store')
+    await wb.xlsx.write(res); res.end()
+  })
+
+  // ---- Monthly register (one month at a time; shown in the app and downloadable as Excel) ----
+  const sheetMonth = (req) => (req.query.month === undefined || req.query.month === '' ? Number(todayInIndia(now()).slice(5, 7)) : /^\d{1,2}$/.test(String(req.query.month)) && Number(req.query.month) >= 1 && Number(req.query.month) <= 12 ? Number(req.query.month) : null)
+  const loadMonth = async (req, res) => {
+    const year = sheetYear(req); const month = sheetMonth(req)
+    if (!year) { res.status(400).json({ message: 'Choose a valid year.' }); return null }
+    if (!month) { res.status(400).json({ message: 'Choose a valid month (1 to 12).' }); return null }
+    const entries = await allEntries(req.user.id)
+    const today = todayInIndia(now())
+    const sems = [...new Set([...entries.map((e) => e.semester), req.user.semester])]
+    const subs = new Map(); const timetables = {}
+    for (const n of sems) {
+      for (const sub of await subjects.forStudentSemester(req.user, n)) subs.set(sub.id, sub)
+      timetables[n] = timetable ? await timetable.get(req.user.id, n) : null
+    }
+    const inCurrentMonth = today.startsWith(`${year}-${String(month).padStart(2, '0')}`)
+    const extra = inCurrentMonth ? (await subjects.forStudentSemester(req.user, req.user.semester)).map((x) => x.id) : []
+    const data = buildMonth({ entries, subjects: [...subs.values()], timetables, year, month, today, userSemester: req.user.semester, extraSubjectIds: extra })
+    const years = [...new Set([...entries.map((e) => Number(e.date.slice(0, 4))), Number(today.slice(0, 4))])].sort((a, b) => b - a)
+    return { ...data, years, today, student: { name: req.user.name, rollNumber: req.user.rollNumber, branch: req.user.branch, year: req.user.year, semester: req.user.semester } }
+  }
+  router.get('/attendance/month', async (req, res) => { const d = await loadMonth(req, res); if (d) res.json(d) })
+  router.get('/attendance/month.xlsx', async (req, res) => {
+    const d = await loadMonth(req, res); if (!d) return
+    const wb = await buildMonthWorkbook(d)
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    res.setHeader('Content-Disposition', `attachment; filename="AttendEase_${d.monthName}_${d.year}_Attendance.xlsx"`)
     res.setHeader('Cache-Control', 'no-store')
     await wb.xlsx.write(res); res.end()
   })

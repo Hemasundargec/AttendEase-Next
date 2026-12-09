@@ -135,8 +135,8 @@ then restart `npm run dev:server` and `npm run dev:client`. If `git pull` says y
 - If your timetable has classes for that weekday, a subject cannot have more classes conducted than periods scheduled, and a subject not on that day's timetable cannot be counted.
 - At most 10 classes in total per day; no future dates.
 
-## Yearly attendance sheet + Excel download
-**Sheet** in the menu shows the whole year: dates 1–31 down, January–December across. Marks: `P` attended all classes that day, `Pt` attended some, `A` absent, `H` holiday / no classes (Sundays included), blank = not entered. Cards show total present / partial / absent / holiday. **Download Excel** gives the same sheet (totals are live formulas) plus a Subject-wise tab. API: `GET /api/student/attendance/sheet?year=` and `/sheet.xlsx?year=`.
+## Monthly attendance register + Excel download
+**Sheet** in the menu: choose a year and month, press **View Attendance**, and see every date of that month with one column per subject. Marks: `P` present, `Pt` partly present, `A` absent, `H` holiday / no classes (Sundays included), `-` no class for that subject, blank = not entered (never counted as absent). Each row shows total classes and attended; a summary shows classes conducted, attended, absences and the percentage, plus a subject-wise table. Previous / Next move between months. **Download Monthly Excel** gives `AttendEase_<Month>_<Year>_Attendance.xlsx` with student details, the coloured daily register, month totals and the subject-wise summary. API: `GET /api/student/attendance/month?year=&month=` and `/month.xlsx?year=&month=` (the older yearly endpoints still exist).
 
 ## Local mode keeps your accounts
 Without `MONGODB_URI`, accounts and attendance are saved to `server/data/dev-db.json` (never committed), so restarting the server no longer deletes accounts. To start clean, stop the server and delete that file. `DEV_PERSIST=off` goes back to memory-only. This is for development; use MongoDB (see DEPLOY.md) for real students.
