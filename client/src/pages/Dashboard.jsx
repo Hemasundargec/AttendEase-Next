@@ -9,13 +9,6 @@ import { useApi } from '../hooks.js'
 import PendingBanner from '../components/PendingBanner.jsx'
 import { fmtPercent } from '../lib/format.js'
 
-const TODAY_TEXT = {
-  saved: ['Attendance entry saved', 'You have entered every subject for today.'],
-  partial: ['Partially completed', 'Some subjects are still missing for today.'],
-  not_entered: ['Not yet entered', 'You have not entered attendance for today.'],
-  no_subjects: ['No subjects yet', 'No subjects are set up for your semester yet.'],
-}
-
 export default function Dashboard() {
   const { user } = useAuth()
   const { loading, error, data } = useApi('/api/student/attendance/summary')
@@ -54,12 +47,6 @@ export default function Dashboard() {
                 Subject warning: {data.subjectWarnings.join(', ')} {data.subjectWarnings.length === 1 ? 'is' : 'are'} below {data.policy.subjectMinPercent}%.
               </p>
             )}
-          </section>
-
-          <section className="card stack" aria-labelledby="today-title">
-            <h2 id="today-title" style={{ fontSize: '1.2rem' }}>Today</h2>
-            <p><strong>{TODAY_TEXT[data.today.state][0]}.</strong> {TODAY_TEXT[data.today.state][1]}</p>
-            {data.today.subjectCount > 0 && <p className="small muted">{data.today.entered} of {data.today.subjectCount} subjects entered for {data.today.date}.</p>}
           </section>
 
           <nav className="quick" aria-label="Quick access">
