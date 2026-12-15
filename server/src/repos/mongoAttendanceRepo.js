@@ -34,7 +34,7 @@ export function createMongoAttendanceRepo() {
         const doc = await Entry.findOneAndUpdate(
           { userId, subjectId: r.subjectId, date, semester },
           { $set: { conducted: r.conducted, attended: r.attended } },
-          { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true },
+          { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true },
         )
         out.push(toPlain(doc))
       }

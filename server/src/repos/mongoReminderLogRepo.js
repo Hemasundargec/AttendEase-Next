@@ -26,7 +26,7 @@ export function createMongoReminderLogRepo() {
     async claimDueRetries(now = new Date(), limit = 50) {
       const out = []
       for (let i = 0; i < limit; i += 1) {
-        const r = await Log.findOneAndUpdate({ status: 'retry', nextAttemptAt: { $lte: now } }, { $set: { status: 'sending', nextAttemptAt: null }, $inc: { attempts: 1 } }, { new: true }).lean()
+        const r = await Log.findOneAndUpdate({ status: 'retry', nextAttemptAt: { $lte: now } }, { $set: { status: 'sending', nextAttemptAt: null }, $inc: { attempts: 1 } }, { returnDocument: 'after' }).lean()
         if (!r) break
         out.push(plain(r))
       }

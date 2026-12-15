@@ -53,22 +53,22 @@ export function createMongoUserRepo() {
       }
     },
     async updatePassword(id, passwordHash) {
-      return toPlain(await User.findByIdAndUpdate(id, { passwordHash, $inc: { tokenVersion: 1 } }, { new: true }))
+      return toPlain(await User.findByIdAndUpdate(id, { passwordHash, $inc: { tokenVersion: 1 } }, { returnDocument: 'after' }))
     },
-    async updateProfile(id, { name }) { return toPlain(await User.findByIdAndUpdate(id, { name }, { new: true, runValidators: true })) },
-    async updateAcademic(id, { year, semester }) { return toPlain(await User.findByIdAndUpdate(id, { year, semester }, { new: true, runValidators: true })) },
-    async setEmailChallenge(id, { email, codeHash, expiresAt }) { return toPlain(await User.findByIdAndUpdate(id, { pendingEmail: email, codeHash, codeExpiresAt: expiresAt, codeAttempts: 0 }, { new: true })) },
-    async bumpCodeAttempts(id) { return toPlain(await User.findByIdAndUpdate(id, { $inc: { codeAttempts: 1 } }, { new: true })) },
+    async updateProfile(id, { name }) { return toPlain(await User.findByIdAndUpdate(id, { name }, { returnDocument: 'after', runValidators: true })) },
+    async updateAcademic(id, { year, semester }) { return toPlain(await User.findByIdAndUpdate(id, { year, semester }, { returnDocument: 'after', runValidators: true })) },
+    async setEmailChallenge(id, { email, codeHash, expiresAt }) { return toPlain(await User.findByIdAndUpdate(id, { pendingEmail: email, codeHash, codeExpiresAt: expiresAt, codeAttempts: 0 }, { returnDocument: 'after' })) },
+    async bumpCodeAttempts(id) { return toPlain(await User.findByIdAndUpdate(id, { $inc: { codeAttempts: 1 } }, { returnDocument: 'after' })) },
     async confirmEmail(id) {
       const u = await User.findById(id); if (!u || !u.pendingEmail) return null
-      return toPlain(await User.findByIdAndUpdate(id, { email: u.pendingEmail, emailVerified: true, remindersEnabled: true, pendingEmail: null, codeHash: null, codeExpiresAt: null, codeAttempts: 0 }, { new: true }))
+      return toPlain(await User.findByIdAndUpdate(id, { email: u.pendingEmail, emailVerified: true, remindersEnabled: true, pendingEmail: null, codeHash: null, codeExpiresAt: null, codeAttempts: 0 }, { returnDocument: 'after' }))
     },
-    async removeEmail(id) { return toPlain(await User.findByIdAndUpdate(id, { email: null, emailVerified: false, remindersEnabled: false, pendingEmail: null, codeHash: null, codeExpiresAt: null }, { new: true })) },
-    async setRemindersEnabled(id, enabled) { return toPlain(await User.findByIdAndUpdate(id, { remindersEnabled: enabled }, { new: true })) },
+    async removeEmail(id) { return toPlain(await User.findByIdAndUpdate(id, { email: null, emailVerified: false, remindersEnabled: false, pendingEmail: null, codeHash: null, codeExpiresAt: null }, { returnDocument: 'after' })) },
+    async setRemindersEnabled(id, enabled) { return toPlain(await User.findByIdAndUpdate(id, { remindersEnabled: enabled }, { returnDocument: 'after' })) },
     async listReminderRecipients() { return (await User.find({ role: 'student', remindersEnabled: true, emailVerified: true, email: { $ne: null } })).map(toPlain) },
     async setStatus(id, status) {
       if (!mongoose.isValidObjectId(id)) return null
-      return toPlain(await User.findByIdAndUpdate(id, { status, $inc: { tokenVersion: 1 } }, { new: true }))
+      return toPlain(await User.findByIdAndUpdate(id, { status, $inc: { tokenVersion: 1 } }, { returnDocument: 'after' }))
     },
     async search(f = {}) {
       const q = { role: 'student' }

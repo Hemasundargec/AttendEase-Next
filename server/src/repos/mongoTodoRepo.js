@@ -29,7 +29,7 @@ export function createMongoTodoRepo() {
       if (status !== 'all') q.completed = status === 'completed'
       return (await Todo.find(q).sort({ dueDate: 1, createdAt: 1 })).map(toPlain)
     },
-    async update(userId, id, changes) { return ok(id) ? toPlain(await Todo.findOneAndUpdate({ _id: id, userId }, changes, { new: true, runValidators: true })) : null },
+    async update(userId, id, changes) { return ok(id) ? toPlain(await Todo.findOneAndUpdate({ _id: id, userId }, changes, { returnDocument: 'after', runValidators: true })) : null },
     async remove(userId, id) { return ok(id) ? (await Todo.deleteOne({ _id: id, userId })).deletedCount === 1 : false },
   }
 }

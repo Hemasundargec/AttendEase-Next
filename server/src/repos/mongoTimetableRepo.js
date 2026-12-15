@@ -13,7 +13,7 @@ export function createMongoTimetableRepo() {
     async init() { await Timetable.init() },
     async get(userId, semester) { const r = await Timetable.findOne({ userId, semester }); return r ? r.toObject().days : null },
     async set(userId, semester, days) {
-      await Timetable.findOneAndUpdate({ userId, semester }, { days }, { upsert: true, new: true, setDefaultsOnInsert: true })
+      await Timetable.findOneAndUpdate({ userId, semester }, { days }, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true })
       return days
     },
   }

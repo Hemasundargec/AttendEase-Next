@@ -29,7 +29,7 @@ export function createMongoSubjectRepo() {
     async init() { await Subject.init() },
     create: (data) => wrapDup(async () => toPlain(await Subject.create(data))),
     async findById(id) { return mongoose.isValidObjectId(id) ? toPlain(await Subject.findById(id)) : null },
-    update: (id, changes) => wrapDup(async () => (mongoose.isValidObjectId(id) ? toPlain(await Subject.findByIdAndUpdate(id, changes, { new: true, runValidators: true })) : null)),
+    update: (id, changes) => wrapDup(async () => (mongoose.isValidObjectId(id) ? toPlain(await Subject.findByIdAndUpdate(id, changes, { returnDocument: 'after', runValidators: true })) : null)),
     async list(filter = {}) {
       const q = Object.fromEntries(Object.entries(filter).filter(([, v]) => v !== undefined))
       if (filter.ownerId === undefined) q.ownerId = null // administrator-managed subjects only
