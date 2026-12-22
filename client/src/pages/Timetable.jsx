@@ -18,6 +18,7 @@ export default function Timetable() {
   const [busy, setBusy] = useState(false)
   const [toRemove, setToRemove] = useState(null)
   const [loadError, setLoadError] = useState('')
+  const [imp, setImp] = useState({ open: false, text: '', preview: null })
 
   const load = async (keepEdits = false) => {
     const res = await api('/api/student/timetable')
@@ -49,6 +50,15 @@ export default function Timetable() {
     if (res.ok) { setNotice({ kind: 'ok', text: `Removed ${name}. Attendance you already saved for it is kept.` }); await load() } else setNotice({ kind: 'err', text: res.data.message || 'Could not remove it.' })
   }
 
+  const runImport = async (apply) => {
+    setBusy(true); setNotice(null)
+    const res = await api('/api/student/timetable/import', { method: 'POST', body: { text: imp.text, apply } })
+    setBusy(false)
+    if (!res.ok) { setImp((i) => ({ ...i, preview: null })); setNotice({ kind: 'err', text: res.data.message || 'Could not read that timetable.' }); return }
+    if (apply) { setImp({ open: false, text: '', preview: null }); setNotice({ kind: 'ok', text: 'Timetable imported. Check it below, then open "Mark".' }); await load(); return }
+    setImp((i) => ({ ...i, preview: res.data }))
+  }
+
   const addPeriod = (d) => {
     const id = pick[d]
     if (!id) return
@@ -77,6 +87,30 @@ export default function Timetable() {
       {data && <p>Semester {data.semester}. Add your subjects, then set which ones you have on each day. Each period is one class.</p>}
       {loadError && <p className="status err" role="alert">{loadError}</p>}
       {notice && <p className={`status ${notice.kind === 'ok' ? 'ok' : 'err'}`} role={notice.kind === 'ok' ? 'status' : 'alert'}>{notice.text}</p>}
+
+      <section className="card stack" aria-labelledby="imp-h">
+        <h2 id="imp-h" style={{ fontSize: '1.3rem' }}>Paste your timetable</h2>
+        {!imp.open && <div><button type="button" className="btn btn-quiet" onClick={() => setImp((i) => ({ ...i, open: true }))}>Import from text</button> <span className="small muted">Quickest way to set everything at once.</span></div>}
+        {imp.open && (
+          <div className="stack">
+            <label htmlFor="imp-text">One line per day, for example <code>Monday: Maths, Physics, Chemistry</code>. Missing subjects are added for you. This replaces your current timetable.</label>
+            <textarea id="imp-text" rows={7} maxLength={3000} value={imp.text} placeholder={'Monday: Maths, Physics, Chemistry\nTuesday: Data Structures, Maths\nSaturday: Lab'}
+              onChange={(e) => setImp({ open: true, text: e.target.value, preview: null })} />
+            {imp.preview && (
+              <div className="small" role="status">
+                {Object.entries(imp.preview.days).map(([d, list]) => <div key={d}><strong>{DAYS.find(([n]) => String(n) === d)?.[1]}:</strong> {list.join(', ')}</div>)}
+                {imp.preview.missing.length > 0 && <div>New subjects to add: {imp.preview.missing.join(', ')}</div>}
+                {imp.preview.problems.map((p) => <div key={p} className="muted">{p}</div>)}
+              </div>
+            )}
+            <div className="row">
+              <button type="button" className="btn btn-quiet" disabled={busy || !imp.text.trim()} onClick={() => runImport(false)}>Preview</button>
+              <button type="button" className="btn btn-primary" disabled={busy || !imp.preview} onClick={() => runImport(true)}>Import timetable</button>
+              <button type="button" className="btn btn-quiet" onClick={() => setImp({ open: false, text: '', preview: null })}>Cancel</button>
+            </div>
+          </div>
+        )}
+      </section>
 
       <section className="card stack" aria-labelledby="add-h">
         <h2 id="add-h" style={{ fontSize: '1.3rem' }}>Add a subject</h2>

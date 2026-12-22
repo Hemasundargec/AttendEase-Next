@@ -9,6 +9,7 @@ import { policy } from '../config/policy.js'
 import { reminderConfig } from '../config/reminders.js'
 import { validateDailyEntries, validateDateParam, parseTarget } from '../validators/attendance.js'
 import { validateTodo } from '../validators/todo.js'
+import { parseTimetableText } from '../lib/ttImport.js'
 import { validateMySubject, autoCode, validateTimetable } from '../validators/mySubject.js'
 import { DuplicateSubjectError } from '../repos/errors.js'
 import { buildSheet } from '../lib/sheet.js'
@@ -147,6 +148,40 @@ export function studentRoutes({ users, subjects, attendance, todos, timetable, m
       const out = {}
       for (let d = 1; d <= 7; d++) out[String(d)] = (days[String(d)] || []).filter((id) => known.has(id))
       res.json({ semester: req.user.semester, days: out, subjects: list.map(({ id, code, name, ownerId }) => ({ id, code, name, mine: Boolean(ownerId) })) })
+    })
+    // Paste-in import. { text, apply }: without apply it only previews; with apply it adds missing subjects and saves.
+    router.post('/timetable/import', async (req, res) => {
+      const { days, problems } = parseTimetableText(req.body?.text)
+      const list = await mySubjects(req)
+      const key = (s) => s.trim().toLowerCase()
+      const byName = new Map(); for (const s of list) { byName.set(key(s.name), s.id); byName.set(key(s.code), s.id) }
+      const seen = new Map(); for (const n of Object.values(days).flat()) if (!seen.has(key(n))) seen.set(key(n), n)
+      const wanted = [...seen.values()]
+      const missing = wanted.filter((n) => !byName.has(key(n)))
+      const room = MAX_OWN_SUBJECTS - (await subjects.countOwned(req.user.id, req.user.semester))
+      const preview = { days, missing, problems }
+      if (!wanted.length) return res.status(400).json({ message: problems[0] || 'Nothing to import. Write one line per day, like "Monday: Maths, Physics".', ...preview })
+      if (missing.length > room) return res.status(400).json({ message: `This needs ${missing.length} new subjects but you can add only ${Math.max(room, 0)} more.`, ...preview })
+      if (!req.body?.apply) return res.json({ ...preview, applied: false })
+      const u = req.user
+      for (const name of missing) {
+        const v = validateMySubject({ name, code: '' })
+        if (!v.ok) return res.status(400).json({ message: `"${name.slice(0, 40)}" is not a valid subject name.`, ...preview })
+        const base = { college: u.college, regulation: u.regulation, branch: u.branch, year: u.year, semester: u.semester, name: v.value.name, ownerId: u.id }
+        const stem = autoCode(v.value.name); let made = null
+        for (let n = 1; n <= 30 && !made; n++) {
+          try { made = await subjects.create({ ...base, code: n === 1 ? stem : `${stem}${n}` }) } catch (e) { if (!(e instanceof DuplicateSubjectError)) throw e }
+        }
+        if (!made) return res.status(409).json({ message: `Could not make a code for ${name}.`, ...preview })
+        byName.set(key(name), made.id)
+      }
+      const out = {}
+      for (const [d, names] of Object.entries(days)) out[d] = names.map((n) => byName.get(key(n)))
+      const all = await mySubjects(req)
+      const result = validateTimetable({ days: out }, all.map((x) => x.id))
+      if (!result.ok) return res.status(400).json({ message: result.message, ...preview })
+      await timetable.set(u.id, u.semester, result.days)
+      res.json({ ...preview, applied: true, message: 'Timetable imported.' })
     })
     router.put('/timetable', async (req, res) => {
       const list = await mySubjects(req)
