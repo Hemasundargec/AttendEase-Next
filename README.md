@@ -171,3 +171,4 @@ Log in as an administrator and open **Admin**: Overview (live statistics and cha
 - **Passwords** are hashed with scrypt (built into Node, runs off the main thread so many logins at once do not freeze the server). Accounts created earlier with bcrypt still log in.
 - **Install on a phone:** open the site in Chrome, menu, **Add to Home screen** / **Install app**.
 - **Timetable import:** on the Timetable page press **Import from text**, paste one line per day (e.g. `Monday: Maths, Physics`), preview, then import. Missing subjects are created; Sundays are skipped.
+- Hosting walkthrough: see `HOSTING.md`.

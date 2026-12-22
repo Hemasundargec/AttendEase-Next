@@ -16,7 +16,7 @@ Local development keeps data in memory, so it disappears on restart. For real st
    The two "mongo" tests should now run instead of being skipped. They clean up after themselves; use a throwaway database name such as `attendease_test`.
 
 ## 2. Host: Render
-1. Push is already done: the code is at https://github.com/Hemasundargec/AttendEase.
+1. Push is already done: the code is at https://github.com/Hemasundargec/AttendEase-Next.
 2. On https://render.com choose **New, Blueprint**, pick the repo (it reads `render.yaml`).
 3. Fill the prompted values: `MONGODB_URI`, and your site address for `VITE_SITE_URL`, `SITE_URL`, `CANONICAL_HOST` (you get the address after the first deploy; set these and redeploy).
 4. `JWT_SECRET` and `FORM_SECRET` are generated for you.
