@@ -67,7 +67,7 @@ test('register: creates a student, hashes the password, sets a safe cookie, neve
 
     const stored = await users.findByRoll('SRGEC', '23A91A0501')
     assert.notEqual(stored.passwordHash, 'Sunrise2026')
-    assert.match(stored.passwordHash, /^\$2[aby]\$04\$/) // bcrypt, cost 4 in tests
+    assert.match(stored.passwordHash, /^scrypt\$/) // scrypt (cheap settings in tests)
 
     const c = cookieOf(res)
     assert.match(c, /HttpOnly/i)
@@ -293,4 +293,16 @@ test('register: a whole class can sign up from one address; invalid attempts do 
     for (let i = 0; i < 3; i++) assert.equal((await json(base, '/api/auth/register', { ...goodReg(), rollNumber: `23A91A09${i}0` })).status, 201)
     assert.equal((await json(base, '/api/auth/register', { ...goodReg(), rollNumber: '23A91A0990' })).status, 429)
   })
+})
+
+test('password hashing: scrypt round trip, wrong password, unicode, and old bcrypt hashes still verify', async () => {
+  const { hashPassword, verifyPassword } = await import('../src/auth/password.js')
+  const bcrypt = (await import('bcryptjs')).default
+  const h = await hashPassword('Sunrise2026')
+  assert.match(h, /^scrypt\$/); assert.notEqual(h, await hashPassword('Sunrise2026')) // random salt
+  assert.equal(await verifyPassword('Sunrise2026', h), true); assert.equal(await verifyPassword('sunrise2026', h), false)
+  assert.equal(await verifyPassword('', h), false)
+  assert.equal(await verifyPassword('Sunrise2026', await bcrypt.hash('Sunrise2026', 4)), true)   // account made before the change
+  assert.equal(await verifyPassword('wrong', await bcrypt.hash('Sunrise2026', 4)), false)
+  assert.equal(await verifyPassword('x', 'garbage'), false); assert.equal(await verifyPassword('x', undefined), false)
 })

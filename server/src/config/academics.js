@@ -4,7 +4,8 @@
 export const academics = {
   colleges: [{ id: 'SRGEC', name: 'Seshadri Rao Gudlavalleru Engineering College (SRGEC)' }],
   regulations: [{ id: 'R23', name: 'R23' }],
-  // Placeholder branch list. Confirm and edit it to match the branches SRGEC actually offers.
+  // B.Tech branches listed on the college's departments page (gecgudlavalleru.ac.in/departments). Existing ids are kept so
+  // saved accounts stay valid ('CE' = Civil). Edit this list if the college adds or renames a branch.
   branches: [
     { id: 'CSE', name: 'Computer Science and Engineering' },
     { id: 'ECE', name: 'Electronics and Communication Engineering' },
@@ -12,6 +13,9 @@ export const academics = {
     { id: 'ME', name: 'Mechanical Engineering' },
     { id: 'CE', name: 'Civil Engineering' },
     { id: 'IT', name: 'Information Technology' },
+    { id: 'AIML', name: 'CSE (Artificial Intelligence and Machine Learning)' },
+    { id: 'AIDS', name: 'Artificial Intelligence and Data Science' },
+    { id: 'IOT', name: 'Internet of Things' },
   ],
   years: [1, 2, 3, 4],
 }
