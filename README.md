@@ -164,3 +164,9 @@ Free hosts that go to sleep will miss the 5/8/10 PM checks, so use a host that s
 
 ## Admin dashboard
 Log in as an administrator and open **Admin**: Overview (live statistics and charts), Students (search, filters, pagination, profile, activate / disable / suspend), Attendance (below-75, condonation, detention-risk and close-to-risk lists, CSV export), Emails (delivery log, SMTP check, test email, retry failed, pause reminders), Subjects, and the append-only Activity log. All numbers come from the database. Create the first admin with `node scripts/create-admin.js` (see DEPLOY.md). Backups: BACKUP.md.
+
+## Faculty accounts and emailing low-attendance students
+- **Faculty:** in Admin, Faculty, create an account with a username, password, branch and (optionally) year and semester. Faculty log in on the normal login page and see only **Class attendance** for their assigned class: read-only, with CSV download, no student details, no email, no settings. The server enforces the class limit; changing the page address or request cannot widen it.
+- **Email low-attendance students:** Admin, Attendance: choose a category (below 75%, condonation, detention risk or close to risk), press **Email these students**, check the preview count, then confirm. Only students with a verified email and reminders switched on are emailed, one send is limited to 200 students, five sends per hour, and every send is written to the Activity log. Gmail allows about 500 emails a day in total.
+- **Passwords** are hashed with scrypt (built into Node, runs off the main thread so many logins at once do not freeze the server). Accounts created earlier with bcrypt still log in.
+- **Install on a phone:** open the site in Chrome, menu, **Add to Home screen** / **Install app**.

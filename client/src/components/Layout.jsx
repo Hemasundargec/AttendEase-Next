@@ -39,6 +39,7 @@ export default function Layout() {
             )}
             {!loading && !user && <NavLink to="/login">Log in</NavLink>}
             {user && user.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
+            {user && user.role === 'faculty' && <NavLink to="/faculty">Class attendance</NavLink>}
             {user && user.role === 'student' && (
               <>
                 <NavLink to="/dashboard">Dashboard</NavLink>

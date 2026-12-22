@@ -5,9 +5,10 @@ import AdminStudents from './AdminStudents.jsx'
 import AdminAttendance from './AdminAttendance.jsx'
 import AdminEmails from './AdminEmails.jsx'
 import AdminSubjects from './AdminSubjects.jsx'
+import AdminFaculty from './AdminFaculty.jsx'
 import AdminAudit from './AdminAudit.jsx'
 
-const LINKS = [['', 'Overview'], ['students', 'Students'], ['attendance', 'Attendance'], ['emails', 'Emails'], ['subjects', 'Subjects'], ['audit', 'Activity log']]
+const LINKS = [['', 'Overview'], ['students', 'Students'], ['attendance', 'Attendance'], ['emails', 'Emails'], ['subjects', 'Subjects'], ['faculty', 'Faculty'], ['audit', 'Activity log']]
 
 // Separate administrative interface: sidebar on desktop, a scrolling tab bar on phones.
 export default function AdminApp() {
@@ -24,6 +25,7 @@ export default function AdminApp() {
           <Route path="attendance" element={<AdminAttendance />} />
           <Route path="emails" element={<AdminEmails />} />
           <Route path="subjects" element={<AdminSubjects />} />
+          <Route path="faculty" element={<AdminFaculty />} />
           <Route path="audit" element={<AdminAudit />} />
           <Route path="*" element={<p className="card">That admin page does not exist.</p>} />
         </Routes>

@@ -54,7 +54,7 @@ export function authRoutes({ users, jwtSecret, isProduction, loginLimit, registe
     if (!(await verifyPassword(value.password, user.passwordHash))) return fail()
     if (user.status && user.status !== 'active') return res.status(403).json({ message: 'This account has been disabled. Please contact your administrator.' })
     setSession(res, user)
-    if (user.role === 'admin' && audit) await audit.append({ adminId: user.id, adminRoll: user.rollNumber, action: 'admin.login', target: '', detail: '' })
+    if ((user.role === 'admin' || user.role === 'faculty') && audit) await audit.append({ adminId: user.id, adminRoll: user.rollNumber, action: `${user.role}.login`, target: '', detail: '' })
     return res.json({ user: publicUser(user) })
   })
 

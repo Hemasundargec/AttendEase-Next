@@ -199,3 +199,61 @@ test('health reports the database state; API answers 503 while it is down, healt
   up = true; assert.equal((await fetch(`${base}/api/auth/me`)).status, 401)
   server.closeAllConnections?.(); server.close()
 })
+
+test('bulk email to low-attendance students: preview, confirm, caps, opt-outs, audit, no access for students', async () => {
+  const w = await boot()
+  const mkLow = async (roll, over) => {
+    const u = await w.mk(roll, over); const sub = await w.subjects.create({ college: 'SRGEC', regulation: 'R23', branch: 'CSE', year: 2, semester: 3, code: 'MA', name: 'Maths', ownerId: u.id })
+    await w.attendance.upsertMany(u.id, 3, '2026-10-20', [{ subjectId: sub.id, conducted: 10, attended: 5 }]); return u
+  }
+  await mkLow('S1', { email: 's1@x.co', emailVerified: true, remindersEnabled: true })   // will be emailed
+  await mkLow('S2', { email: 's2@x.co', emailVerified: false, remindersEnabled: true })  // unverified
+  await mkLow('S3', { email: 's3@x.co', emailVerified: true, remindersEnabled: false })  // unsubscribed
+  await mkLow('S4')                                                                       // no email
+  const ok = await w.mk('S5'); const subj = await w.subjects.create({ college: 'SRGEC', regulation: 'R23', branch: 'CSE', year: 2, semester: 3, code: 'MA', name: 'Maths', ownerId: ok.id })
+  await w.attendance.upsertMany(ok.id, 3, '2026-10-20', [{ subjectId: subj.id, conducted: 10, attended: 9 }]) // safe, never matched
+  const adm = w.client(); await adm.login('ADMIN01'); const stu = w.client(); await stu.login('S1')
+  assert.equal((await stu('/api/admin/attendance/email-low', { method: 'POST', body: { category: 'below' } })).status, 403)
+  assert.equal((await adm('/api/admin/attendance/email-low', { method: 'POST', body: { category: 'nonsense' } })).status, 400)
+  const pre = await adm('/api/admin/attendance/email-low', { method: 'POST', body: { category: 'below' } })
+  assert.deepEqual([pre.data.preview, pre.data.matching, pre.data.canEmail], [true, 4, 1]); assert.equal(w.sent.length, 0) // preview sends nothing
+  const live = await adm('/api/admin/attendance/email-low', { method: 'POST', body: { category: 'below', confirm: true } })
+  assert.equal(live.status, 200); assert.equal(live.data.sent, 1); assert.equal(w.sent.length, 1); assert.equal(w.sent[0].to, 's1@x.co')
+  assert.match(w.sent[0].subject, /50%/); assert.doesNotMatch(w.sent[0].text, /passwordHash/)
+  assert.ok((await adm('/api/admin/audit')).data.rows.some((r) => r.action === 'attendance.bulk_email' && /sent 1/.test(r.detail)))
+  w.close()
+})
+
+test('faculty: admin creates the account; faculty sees only their own scope, read-only, nothing else', async () => {
+  const w = await boot()
+  const mkLow = async (roll, branch, semester) => {
+    const u = await w.mk(roll, { branch, semester, year: Math.ceil(semester / 2) })
+    const sub = await w.subjects.create({ college: 'SRGEC', regulation: 'R23', branch, year: u.year, semester, code: 'MA', name: 'Maths', ownerId: u.id })
+    await w.attendance.upsertMany(u.id, semester, '2026-10-20', [{ subjectId: sub.id, conducted: 10, attended: 5 }]); return u
+  }
+  await mkLow('C1', 'CSE', 3); await mkLow('C2', 'CSE', 5); await mkLow('E1', 'ECE', 3)
+  const adm = w.client(); await adm.login('ADMIN01')
+  assert.equal((await adm('/api/admin/faculty', { method: 'POST', body: { name: 'Dr Rao', username: 'dr.rao', password: 'short', branch: 'CSE' } })).status, 400)
+  assert.equal((await adm('/api/admin/faculty', { method: 'POST', body: { name: 'Dr Rao', username: 'dr.rao', password: 'Sunrise2026', branch: 'NOPE' } })).status, 400)
+  const made = await adm('/api/admin/faculty', { method: 'POST', body: { name: 'Dr Rao', username: 'dr.rao', password: 'Sunrise2026', branch: 'CSE', semester: 3 } })
+  assert.equal(made.status, 201); assert.ok(!JSON.stringify(made.data).includes('passwordHash'))
+  assert.equal((await adm('/api/admin/faculty', { method: 'POST', body: { name: 'Dr Rao', username: 'DR.RAO', password: 'Sunrise2026', branch: 'CSE' } })).status, 409)
+  const fac = w.client(); assert.equal((await fac.login('DR.RAO')).status, 200)
+  const mon = (await fac('/api/admin/attendance/monitor?category=below&branch=ECE&semester=5')).data   // tries to widen the view
+  assert.deepEqual(mon.rows.map((r) => r.rollNumber), ['C1'])                                          // forced to CSE semester 3
+  const csv = await fac('/api/admin/attendance/export.csv?branch=ECE'); assert.equal(csv.status, 200); assert.ok(csv.data.includes('C1') && !csv.data.includes('E1') && !csv.data.includes('C2'))
+  for (const [m, path, body] of [['GET', '/stats'], ['GET', '/students'], ['GET', '/audit'], ['GET', '/faculty'], ['GET', '/emails'], ['POST', '/attendance/email-low', { category: 'below', confirm: true }], ['PUT', '/scheduler', { paused: true }], ['POST', '/faculty', {}], ['PATCH', `/students/${w.admin.id}/status`, { status: 'disabled' }], ['POST', '/email/test', { to: 'a@b.co' }]]) {
+    assert.equal((await fac(`/api/admin${path}`, { method: m, body })).status, 403, `${m} ${path}`)
+  }
+  assert.equal((await fac('/api/student/attendance/summary')).status, 403)                           // not a student either
+  // a faculty account with no branch scope sees nothing; students cannot use the report
+  const stu = w.client(); await stu.login('C1'); assert.equal((await stu('/api/admin/attendance/monitor')).status, 403)
+  // disabling signs the faculty member out
+  const id = (await adm('/api/admin/faculty')).data.faculty[0].id
+  assert.equal((await adm(`/api/admin/faculty/${id}/status`, { method: 'PATCH', body: { status: 'disabled' } })).status, 200)
+  assert.notEqual((await fac('/api/admin/attendance/monitor')).status, 200)
+  assert.equal((await w.client().login('DR.RAO')).status, 403)
+  const acts = (await adm('/api/admin/audit')).data.rows.map((r) => r.action)
+  assert.ok(['faculty.create', 'faculty.login', 'faculty.disable', 'attendance.export'].every((a) => acts.includes(a)))
+  w.close()
+})

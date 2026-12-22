@@ -80,6 +80,7 @@ export function createMemoryUserRepo() {
         remindersOn: s.filter((u) => u.remindersEnabled && u.emailVerified).length,
       }
     },
+    async listByRole(role) { return [...users.values()].filter((u) => u.role === role).sort((a, b) => b.createdAt - a.createdAt).map(publicCopy) },
     async countStudents() { return [...users.values()].filter((u) => u.role === 'student').length },
     async countStudentsByBranchAndSemester() {
       const counts = new Map()

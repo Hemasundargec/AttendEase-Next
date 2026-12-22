@@ -147,7 +147,7 @@ export function createApp({
 
   if (users) {
     app.use('/api/auth', authRoutes({ users, jwtSecret, isProduction, loginLimit, registerLimit, audit }))
-    app.use('/api/admin', adminRoutes({ users, subjects: subjects || null, jwtSecret, attendance, timetable, logs: reminderLogs, mailer, audit, settings, adminLimit }))
+    app.use('/api/admin', adminRoutes({ users, subjects: subjects || null, jwtSecret, attendance, timetable, logs: reminderLogs, mailer, audit, settings, siteUrl: process.env.SITE_URL || '', adminLimit }))
     if (subjects && attendance) app.use('/api/student', studentRoutes({ users, subjects, attendance, todos, timetable, mailer, jwtSecret, now, emailLimit }))
   }
   app.use('/api/meta', metaRoutes())
@@ -179,7 +179,7 @@ export function createApp({
   if (distDir && existsSync(distDir)) {
     // Pages that exist only inside the React app. A refresh or bookmark on these must load the app shell,
     // not a 404. Anything NOT listed here and not a real file still gets a true 404.
-    const APP_ROUTES = ['/dashboard', '/attendance', '/attendance/mark', '/attendance/predict', '/attendance/sheet', '/statistics', '/todos', '/profile', '/timetable', '/admin', '/admin/students', '/admin/attendance', '/admin/emails', '/admin/subjects', '/admin/audit']
+    const APP_ROUTES = ['/dashboard', '/attendance', '/attendance/mark', '/attendance/predict', '/attendance/sheet', '/statistics', '/todos', '/profile', '/timetable', '/admin', '/admin/students', '/admin/attendance', '/admin/emails', '/admin/subjects', '/admin/audit', '/admin/faculty', '/faculty']
     app.get(APP_ROUTES, (_req, res) => { res.set('Cache-Control', 'no-cache'); res.sendFile(join(distDir, 'index.html')) })
     app.use(
       express.static(distDir, {

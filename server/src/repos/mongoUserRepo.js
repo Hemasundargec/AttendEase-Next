@@ -6,7 +6,7 @@ const userSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true, maxlength: 80 },
     rollNumber: { type: String, required: true, uppercase: true, trim: true, maxlength: 30 },
     college: { type: String, required: true, trim: true },
-    role: { type: String, enum: ['student', 'admin'], default: 'student', required: true },
+    role: { type: String, enum: ['student', 'admin', 'faculty'], default: 'student', required: true },
     // Academic details are required for students; admins do not have them.
     regulation: { type: String, required: function () { return this.role === 'student' } },
     branch: { type: String, required: function () { return this.role === 'student' } },
@@ -14,6 +14,7 @@ const userSchema = new mongoose.Schema(
     semester: { type: Number, min: 1, max: 8, required: function () { return this.role === 'student' } },
     passwordHash: { type: String, required: true, select: true },
     tokenVersion: { type: Number, default: 0 },
+    scopeBranch: { type: String, default: null }, scopeYear: { type: Number, default: null }, scopeSemester: { type: Number, default: null },
     status: { type: String, enum: ['active', 'disabled', 'suspended'], default: 'active' },
     email: { type: String, default: null, lowercase: true, trim: true, maxlength: 254 },
     emailVerified: { type: Boolean, default: false },
@@ -92,6 +93,7 @@ export function createMongoUserRepo() {
       ])
       return { total, verified, unverified, active, disabled, suspended, pendingVerifications, remindersOn }
     },
+    async listByRole(role) { return (await User.find({ role }).sort({ createdAt: -1 })).map(toPlain) },
     async countStudents() { return User.countDocuments({ role: 'student' }) },
     async countStudentsByBranchAndSemester() {
       const rows = await User.aggregate([

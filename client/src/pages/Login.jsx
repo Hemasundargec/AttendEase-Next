@@ -13,7 +13,7 @@ export default function Login() {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
 
-  if (user) return <Navigate to={user.role === 'admin' ? '/admin' : '/dashboard'} replace />
+  if (user) return <Navigate to={{ admin: '/admin', faculty: '/faculty' }[user.role] || '/dashboard'} replace />
 
   const set = (k) => (e) => setValues((v) => ({ ...v, [k]: e.target.value }))
 
@@ -29,7 +29,7 @@ export default function Login() {
     const res = await login({ rollNumber: values.rollNumber, password: values.password })
     setBusy(false)
     if (res.ok) {
-      const dest = location.state?.from || (res.data.user.role === 'admin' ? '/admin' : '/dashboard')
+      const dest = location.state?.from || ({ admin: '/admin', faculty: '/faculty' }[res.data.user.role] || '/dashboard')
       navigate(dest, { replace: true })
     } else setMessage(res.data.message || 'Could not log in.')
   }
