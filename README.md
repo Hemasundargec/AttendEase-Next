@@ -121,11 +121,11 @@ After logging in, a student opens **Timetable** to add their own subjects (priva
 
 ## Getting updates (no zip needed)
 
-The code lives at https://github.com/Hemasundargec/AttendEase. After the one-time `git clone`, update with:
+The code lives at https://github.com/Hemasundargec/AttendEase-Next. After the one-time `git clone`, update with:
 
 ```
-cd "E:\AE DASARA CLAUDE\attendease"
-git pull
+cd "E:\AE DASARA CLAUDE\attendease-github"
+git pull next main
 npm run install:all     # only needed if package.json changed
 ```
 then restart `npm run dev:server` and `npm run dev:client`. If `git pull` says you have local changes, run `git stash` first (or `git checkout -- .` to discard them).
