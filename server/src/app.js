@@ -187,7 +187,7 @@ export function createApp({
         redirect: false,
         setHeaders(res, filePath) {
           if (filePath.includes(`${join('assets')}`)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
-          else if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache')
+          else if (filePath.endsWith('.html') || filePath.endsWith('sw.js')) res.setHeader('Cache-Control', 'no-cache')
           else res.setHeader('Cache-Control', 'public, max-age=86400')
         },
       }),

@@ -172,3 +172,4 @@ Log in as an administrator and open **Admin**: Overview (live statistics and cha
 - **Install on a phone:** open the site in Chrome, menu, **Add to Home screen** / **Install app**.
 - **Timetable import:** on the Timetable page press **Import from text**, paste one line per day (e.g. `Monday: Maths, Physics`), preview, then import. Missing subjects are created; Sundays are skipped.
 - Hosting walkthrough: see `HOSTING.md`.
+- **Offline page and install:** a small service worker lets phones install the app and shows a friendly page when offline. It never caches attendance data.
