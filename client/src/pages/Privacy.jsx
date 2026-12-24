@@ -81,6 +81,10 @@ export default function Privacy() {
         Early-access details are kept until {site.name} launches and you have been notified, or until you ask us to
         delete them, whichever is first. Server logs are kept for a short period for security.
       </p>
+      <p>
+        Signed-in students can download a copy of their data and permanently delete their account, subjects, timetable,
+        attendance and to-dos at any time from the Profile page.
+      </p>
 
       <h2>7. Security</h2>
       <p>

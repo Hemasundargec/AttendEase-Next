@@ -15,6 +15,7 @@ const plain = (r) => ({ ...r, userId: String(r.userId), at: r.createdAt })
 export function createMongoReminderLogRepo() {
   return {
     kind: 'mongodb',
+    async deleteAllForUser(userId) { if (mongoose.isValidObjectId(userId)) await Log.deleteMany({ userId }) },
     async init() { await Log.init() },
     async tryClaim(userId, date, slot) {
       try { await Log.create({ userId, date, slot, status: 'sending', attempts: 1 }); return true } catch (e) { if (e?.code === 11000) return false; throw e }

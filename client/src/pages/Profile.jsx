@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { api } from '../lib/api.js'
 
 export default function Profile() {
-  const { user, refresh } = useAuth()
+  const { user, refresh, logout } = useAuth()
   const [options, setOptions] = useState(null)
   const [name, setName] = useState(user.name)
   const [nameMsg, setNameMsg] = useState(null)
@@ -20,6 +20,8 @@ export default function Profile() {
   const [pw, setPw] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' })
   const [pwErr, setPwErr] = useState({})
   const [pwMsg, setPwMsg] = useState(null)
+  const [del, setDel] = useState({ open: false, password: '', confirm: '', err: '' })
+  const [dataMsg, setDataMsg] = useState(null)
 
   useEffect(() => { api('/api/meta/academic-options').then((r) => r.ok && setOptions(r.data)) }, [])
 
@@ -63,6 +65,23 @@ export default function Profile() {
 
   const sems = target.year && options ? options.semestersByYear[target.year] : []
   const Msg = ({ m }) => m && <p className={`status ${m.kind === 'ok' ? 'ok' : 'err'}`} role={m.kind === 'ok' ? 'status' : 'alert'}>{m.text}</p>
+
+
+  const downloadData = async () => {
+    setDataMsg(null)
+    const res = await api('/api/student/account/export')
+    if (!res.ok) { setDataMsg({ kind: 'err', text: res.data.message || 'Could not prepare your data.' }); return }
+    const url = URL.createObjectURL(new Blob([JSON.stringify(res.data, null, 2)], { type: 'application/json' }))
+    const a = document.createElement('a'); a.href = url; a.download = 'AttendEase_my_data.json'; a.click(); URL.revokeObjectURL(url)
+    setDataMsg({ kind: 'ok', text: 'Your data was downloaded.' })
+  }
+  const deleteAccount = async () => {
+    setBusy(true)
+    const res = await api('/api/student/account/delete', { method: 'POST', body: { password: del.password, confirm: del.confirm } })
+    setBusy(false)
+    if (res.ok) { setDel({ open: false, password: '', confirm: '', err: '' }); await logout(); return }
+    setDel((d) => ({ ...d, err: res.data.fieldErrors?.confirm || res.data.fieldErrors?.password || res.data.message || 'Could not delete the account.' }))
+  }
 
   return (
     <div className="container section">
@@ -123,6 +142,27 @@ export default function Profile() {
         </form>
         <p className="small muted" style={{ marginTop: 12 }}>Changing your password signs you out on your other devices.</p>
       </section>
+
+      <section className="card stack" aria-labelledby="p-data">
+        <h2 id="p-data" style={{ fontSize: '1.3rem' }}>Your data</h2>
+        <p>Download a copy of everything stored about you, or delete your account permanently.</p>
+        {dataMsg && <p className={`status ${dataMsg.kind === 'ok' ? 'ok' : 'err'}`} role="status">{dataMsg.text}</p>}
+        <div className="row">
+          <button type="button" className="btn btn-quiet" onClick={downloadData}>Download my data</button>
+          <button type="button" className="btn btn-quiet" onClick={() => setDel({ open: true, password: '', confirm: '', err: '' })}>Delete my account</button>
+        </div>
+      </section>
+
+      <ConfirmDialog open={del.open} title="Delete your account?" confirmLabel="Delete everything" busy={busy} onConfirm={deleteAccount} onCancel={() => setDel((d) => ({ ...d, open: false }))}>
+        <p>This permanently deletes your account, subjects, timetable, attendance and to-dos. It cannot be undone.</p>
+        <div className="stack">
+          <label htmlFor="del-pw">Your password</label>
+          <input id="del-pw" type="password" autoComplete="current-password" value={del.password} onChange={(e) => setDel((d) => ({ ...d, password: e.target.value, err: '' }))} />
+          <label htmlFor="del-confirm">Type DELETE to confirm</label>
+          <input id="del-confirm" type="text" autoComplete="off" value={del.confirm} onChange={(e) => setDel((d) => ({ ...d, confirm: e.target.value, err: '' }))} />
+          {del.err && <p className="status err" role="alert">{del.err}</p>}
+        </div>
+      </ConfirmDialog>
 
       <ConfirmDialog open={confirmSem} title={`Move to semester ${target.semester}?`} confirmLabel="Yes, change semester" busy={busy} onConfirm={doSemester} onCancel={() => setConfirmSem(false)}>
         <p>You are in semester {user.semester} now. Your records for it will be kept, and you will start semester {target.semester} with no entries. You cannot move back.</p>

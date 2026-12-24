@@ -148,7 +148,7 @@ export function createApp({
   if (users) {
     app.use('/api/auth', authRoutes({ users, jwtSecret, isProduction, loginLimit, registerLimit, audit }))
     app.use('/api/admin', adminRoutes({ users, subjects: subjects || null, jwtSecret, attendance, timetable, logs: reminderLogs, mailer, audit, settings, siteUrl: process.env.SITE_URL || '', adminLimit }))
-    if (subjects && attendance) app.use('/api/student', studentRoutes({ users, subjects, attendance, todos, timetable, mailer, jwtSecret, now, emailLimit }))
+    if (subjects && attendance) app.use('/api/student', studentRoutes({ users, subjects, attendance, todos, timetable, mailer, jwtSecret, now, emailLimit, reminderLogs, isProduction }))
   }
   app.use('/api/meta', metaRoutes())
 

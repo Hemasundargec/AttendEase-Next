@@ -8,6 +8,7 @@ export function createMemorySubjectRepo() {
   const copy = (s) => (s ? { ...s } : null)
   return {
     kind: 'memory',
+    async deleteAllForUser(userId) { for (const [k, s] of [...subjects]) if (s.ownerId === userId) subjects.delete(k) },
     _store: subjects, // used only by the local-development file persistence
     async create(data) {
       if ([...subjects.values()].some((s) => sameSlot(s, data))) throw new DuplicateSubjectError()

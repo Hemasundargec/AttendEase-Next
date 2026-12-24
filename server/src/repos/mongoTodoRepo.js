@@ -22,6 +22,7 @@ const ok = (id) => mongoose.isValidObjectId(id)
 export function createMongoTodoRepo() {
   return {
     kind: 'mongodb',
+    async deleteAllForUser(userId) { if (mongoose.isValidObjectId(userId)) await Todo.deleteMany({ userId }) },
     async init() { await Todo.init() },
     async create(userId, data) { return toPlain(await Todo.create({ ...data, userId })) },
     async list(userId, status = 'all') {

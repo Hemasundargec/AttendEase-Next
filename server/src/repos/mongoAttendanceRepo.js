@@ -27,6 +27,8 @@ const toPlain = (doc) => {
 export function createMongoAttendanceRepo() {
   return {
     kind: 'mongodb',
+    async deleteAllForUser(userId) { if (mongoose.isValidObjectId(userId)) await Entry.deleteMany({ userId }) },
+    async listAllForUser(userId) { return mongoose.isValidObjectId(userId) ? (await Entry.find({ userId })).map(toPlain) : [] },
     async init() { await Entry.init() },
     async upsertMany(userId, semester, date, rows) {
       const out = []

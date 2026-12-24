@@ -11,6 +11,8 @@ import { validateDailyEntries, validateDateParam, parseTarget } from '../validat
 import { validateTodo } from '../validators/todo.js'
 import { parseTimetableText } from '../lib/ttImport.js'
 import { validateMySubject, autoCode, validateTimetable } from '../validators/mySubject.js'
+import { verifyPassword } from '../auth/password.js'
+import { COOKIE_NAME, cookieOptions } from '../auth/session.js'
 import { DuplicateSubjectError } from '../repos/errors.js'
 import { buildSheet } from '../lib/sheet.js'
 import { buildMonth } from '../lib/month.js'
@@ -19,7 +21,7 @@ import { buildWorkbook, buildMonthWorkbook } from '../lib/sheetXlsx.js'
 
 // Every route here is student-only. The student is ALWAYS the logged-in user (req.user);
 // no route accepts a user id from the browser, so one student cannot reach another's records.
-export function studentRoutes({ users, subjects, attendance, todos, timetable, mailer, jwtSecret, now = () => new Date(), emailLimit = { windowMs: 60 * 60 * 1000, max: 5 } }) {
+export function studentRoutes({ users, subjects, attendance, todos, timetable, mailer, jwtSecret, now = () => new Date(), emailLimit = { windowMs: 60 * 60 * 1000, max: 5 }, reminderLogs = null, isProduction = false }) {
   const router = Router()
   router.use(requireAuth({ users, jwtSecret }), requireRole('student'))
   router.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next() })
@@ -420,6 +422,37 @@ export function studentRoutes({ users, subjects, attendance, todos, timetable, m
       res.json({ message: 'Task deleted.' })
     })
   }
+
+  // ---- Your data: download a copy, or delete the account for good. ----
+  router.get('/account/export', async (req, res) => {
+    const u = req.user
+    const own = await subjects.list({ ownerId: u.id })
+    const data = {
+      exportedAt: new Date().toISOString(),
+      profile: publicUser(u),
+      subjects: own.map(({ id, code, name, semester, active }) => ({ id, code, name, semester, active })),
+      attendance: attendance.listAllForUser ? (await attendance.listAllForUser(u.id)).map(({ date, semester, subjectId, conducted, attended }) => ({ date, semester, subjectId, conducted, attended })) : [],
+      todos: await todos.list(u.id, 'all'),
+      timetables: timetable?.listAllForUser ? await timetable.listAllForUser(u.id) : [],
+    }
+    res.set('Content-Disposition', 'attachment; filename="AttendEase_my_data.json"')
+    res.json(data)
+  })
+  const deleteLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 5, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => req.user?.id || 'x', message: { message: 'Too many attempts. Try again later.' } })
+  router.post('/account/delete', deleteLimit, async (req, res) => {
+    const { password, confirm } = req.body || {}
+    if (confirm !== 'DELETE') return res.status(400).json({ message: 'Type DELETE to confirm.', fieldErrors: { confirm: 'Type DELETE exactly.' } })
+    if (typeof password !== 'string' || !(await verifyPassword(password, req.user.passwordHash))) return res.status(400).json({ message: 'That password is not correct.', fieldErrors: { password: 'That is not your password.' } })
+    const id = req.user.id
+    await attendance.deleteAllForUser?.(id)
+    await todos.deleteAllForUser?.(id)
+    await timetable?.deleteAllForUser?.(id)
+    await subjects.deleteAllForUser?.(id)
+    await reminderLogs?.deleteAllForUser?.(id)
+    await users.remove(id)
+    res.clearCookie(COOKIE_NAME, { ...cookieOptions(isProduction), maxAge: undefined })
+    res.json({ message: 'Your account and all its data have been deleted.' })
+  })
 
   return router
 }

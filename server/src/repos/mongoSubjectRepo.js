@@ -26,6 +26,7 @@ const wrapDup = async (fn) => { try { return await fn() } catch (e) { if (e?.cod
 export function createMongoSubjectRepo() {
   return {
     kind: 'mongodb',
+    async deleteAllForUser(userId) { await Subject.deleteMany({ ownerId: String(userId) }) },
     async init() { await Subject.init() },
     create: (data) => wrapDup(async () => toPlain(await Subject.create(data))),
     async findById(id) { return mongoose.isValidObjectId(id) ? toPlain(await Subject.findById(id)) : null },

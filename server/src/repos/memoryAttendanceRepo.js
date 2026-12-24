@@ -7,6 +7,8 @@ export function createMemoryAttendanceRepo() {
   const copy = (e) => ({ ...e })
   return {
     kind: 'memory',
+    async deleteAllForUser(userId) { for (const [k, e] of [...entries]) if (e.userId === userId) entries.delete(k) },
+    async listAllForUser(userId) { return [...entries.values()].filter((e) => e.userId === userId).map((e) => ({ ...e })) },
     _store: entries, // used only by the local-development file persistence
     async upsertMany(userId, semester, date, rows) {
       const now = new Date()

@@ -10,6 +10,8 @@ const Timetable = mongoose.models.Timetable || mongoose.model('Timetable', timet
 export function createMongoTimetableRepo() {
   return {
     kind: 'mongodb',
+    async deleteAllForUser(userId) { await Timetable.deleteMany({ userId: String(userId) }) },
+    async listAllForUser(userId) { return (await Timetable.find({ userId: String(userId) }).lean()).map((r) => ({ semester: r.semester, days: r.days })) },
     async init() { await Timetable.init() },
     async get(userId, semester) { const r = await Timetable.findOne({ userId, semester }); return r ? r.toObject().days : null },
     async set(userId, semester, days) {

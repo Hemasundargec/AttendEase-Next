@@ -41,6 +41,7 @@ const toPlain = (doc) => {
 export function createMongoUserRepo() {
   return {
     kind: 'mongodb',
+    async remove(id) { return mongoose.isValidObjectId(id) ? (await User.deleteOne({ _id: id })).deletedCount === 1 : false },
     async init() { await User.init() },
     async findByRoll(college, rollNumber) { return toPlain(await User.findOne({ college, rollNumber })) },
     async findById(id) {

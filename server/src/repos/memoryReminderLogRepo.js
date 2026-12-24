@@ -7,6 +7,7 @@ export function createMemoryReminderLogRepo() {
   const copy = (r) => ({ ...r })
   return {
     kind: 'memory',
+    async deleteAllForUser(userId) { for (const [k, r] of [...rows]) if (r.userId === userId) rows.delete(k) },
     _store: rows, // used only by the local-development file persistence
     async tryClaim(userId, date, slot) {
       const k = key(userId, date, slot)
